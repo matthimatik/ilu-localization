@@ -51,7 +51,10 @@ class MmocrBackendStage:
     def run(self, ctx: StageContext) -> None:
         image_ref = load_model(ctx, "image", ImageRef)
         backend_dir = resolve_path(ctx, "backend_dir")
-        python = backend_dir / ".venv" / "bin" / "python"
+        venv = backend_dir / ".venv"
+        python = venv / "bin" / "python"
+        if not python.exists() and (venv / "Scripts" / "python.exe").exists():
+            python = venv / "Scripts" / "python.exe"  # Windows venv layout
         if not python.exists():
             raise RuntimeError(
                 f"mmocr venv not found at {python}; set it up per the mmocr repo docs"

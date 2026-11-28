@@ -69,12 +69,14 @@ def pose_boxes_from_backend(
             for k in range(len(det["uv"]))
         ]
         center = _center_m(match["world"]) if match is not None else None
+        bbox = det.get("bbox_xyxy")  # absent in raw output from older backend versions
         built.append(
             PoseBox(
                 box_id=f"det-{index}",
                 corners_px=corners,
                 size_class=size_class,
                 center_m=center,
+                bbox_px=tuple(float(v) for v in bbox) if bbox is not None else None,
                 method=pnp_method if match is not None else "yolo",
                 confidence=float(det["conf"]),
             )

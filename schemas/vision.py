@@ -28,6 +28,10 @@ class PoseBox(BaseModel):
     corners_px: list[Corner]
     size_class: str
     center_m: tuple[float, float, float] | None = None
+    # Detection box of the pose model (x1, y1, x2, y2). It is trained to the
+    # object's visible segmentation extent, so it stays meaningful when only
+    # one or two corners are visible (e.g. a container cut by the image edge).
+    bbox_px: tuple[float, float, float, float] | None = None
     method: str = "unknown"
     confidence: float = Field(ge=0.0, le=1.0, default=1.0)
 

@@ -25,6 +25,7 @@ def test_config_text_matches_the_scene_camera():
     assert f"datasets/synthetic-data-generation/{scene}/rgb.jpg" in text
     assert "method: upright-tier" in text
     assert "min_corners: 2" in text
+    assert "instances: instanceseg/instances" in text
 
 
 @pytest.mark.skipif(not SCENE_ROOT.is_dir(), reason="needs the sibling ilu-pose-estimation checkout")
@@ -38,3 +39,5 @@ def test_shipped_example_configs_load():
         pose = next(s for s in pipeline.specs if s.name == "pose")
         assert pose.cfg["method"] == "upright-tier"
         assert pose.cfg["min_corners"] == 2
+        associate = next(s for s in pipeline.specs if s.name == "associate")
+        assert associate.inputs["instances"] == "instanceseg/instances"

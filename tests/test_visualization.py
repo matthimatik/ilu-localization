@@ -90,6 +90,28 @@ def test_draw_seg_masks_tints_inside_only():
     assert (out[90, 90] == image[90, 90]).all()  # outside unchanged
 
 
+def test_draw_seg_masks_use_matched_box_colour():
+    # matched mask tints toward its box colour, an unmatched one stays grey
+    image = np.zeros((100, 200, 3), np.uint8)
+    tri = [(10.0, 10.0), (60.0, 10.0), (35.0, 60.0)]
+    instances = Instances(
+        image_path="img.png",
+        instances=[
+            Instance(instance_id="seg-0", label="container", confidence=0.9,
+                     bbox_px=(10.0, 10.0, 60.0, 60.0), polygon_px=tri),
+            Instance(instance_id="seg-1", label="container", confidence=0.9,
+                     bbox_px=(110.0, 10.0, 160.0, 60.0),
+                     polygon_px=[(x + 100.0, y) for x, y in tri]),
+        ],
+    )
+    red = (0, 0, 255)
+    out = draw_seg_masks(image, instances, {"seg-0": red})
+
+    matched, unmatched = out[30, 35], out[30, 135]
+    assert matched[2] > 0 and matched[0] == 0 and matched[1] == 0
+    assert unmatched[0] == unmatched[1] == unmatched[2] > 0
+
+
 def test_draw_seg_masks_none_and_empty_are_noops():
     image = np.zeros((50, 50, 3), np.uint8)
 
@@ -381,14 +403,18 @@ def test_label_placement_never_overlaps():
 
 
 def test_load_run_reads_instances_artifact(fixture_run):
-    # fixture pipeline has no instanceseg stage: absent artifact loads as None
+    # the fixture pipeline writes its fixture masks
     artifacts = load_run(fixture_run, base_dir=REPO_ROOT)
-    assert artifacts.instances is None
+    assert artifacts.instances is not None
+    assert [i.instance_id for i in artifacts.instances.instances] == ["seg-0", "seg-1"]
+
+    # runs from before instanceseg was mandatory have no artifact: loads as None
+    seg_path = fixture_run / "instanceseg" / "instances.json"
+    seg_path.unlink()
+    assert load_run(fixture_run, base_dir=REPO_ROOT).instances is None
 
     # drop a minimal instances.json where load_run looks for it
-    seg_dir = fixture_run / "instanceseg"
-    seg_dir.mkdir(parents=True, exist_ok=True)
-    (seg_dir / "instances.json").write_text(
+    seg_path.write_text(
         json.dumps(
             {
                 "schema_version": "1",

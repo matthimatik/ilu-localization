@@ -41,14 +41,11 @@ FONT = cv2.FONT_HERSHEY_SIMPLEX
 TABLE_BG = (32, 32, 32)
 TABLE_HEADER_BG = (48, 48, 48)
 TABLE_ROW_ALT_BG = (40, 40, 40)
-# Tint alpha for the instance-colour fill of each box footprint.
-INSTANCE_FILL_ALPHA = 0.35
 SPOT_FILL_ALPHA = 0.30
-# BGR. One uniform tint for the instance-segmentation mask layer, kept away
-# from the instance palette so masks read as their own plane under the
-# keyed wireframes/badges.
-SEG_MASK_COLOR = (170, 230, 170)
-SEG_MASK_ALPHA = 0.22
+# Instance-segmentation masks are tinted in the colour of the pose box they
+# were associated with; masks that matched no box get this neutral grey (BGR).
+SEG_MASK_UNMATCHED_COLOR = (160, 160, 160)
+SEG_MASK_ALPHA = 0.30
 
 
 def stroke(img: np.ndarray) -> tuple[int, float, int]:
@@ -259,22 +256,26 @@ def _tint_fill(im: np.ndarray, pts: np.ndarray, color, alpha: float) -> None:
 def draw_seg_masks(
     im: np.ndarray,
     instances: Instances | None,
+    color_by_instance: dict[str, tuple[int, int, int]] | None = None,
 ) -> np.ndarray:
     """Translucent instance-segmentation masks (polygon fill + thin outline).
 
-    One uniform tint for the whole layer so masks stay visually distinct from
-    the record-keyed wireframe/badge colours; no per-mask text on the image.
+    Each mask takes the colour of the pose box it was associated with
+    (`color_by_instance`, keyed by `instance_id`), so mask, wireframe, badge
+    and OCR quads of one ILU share a colour; unmatched masks are grey.
     """
     if instances is None or not instances.instances:
         return im
+    color_by_instance = color_by_instance or {}
     lw, _, _ = stroke(im)
     thickness = max(1, lw - 1)
-    tint = np.asarray(SEG_MASK_COLOR, dtype=np.float32)
     out = im.copy()
     for instance in instances.instances:
         poly = np.asarray(instance.polygon_px, dtype=np.float32)
         if len(poly) < 3:
             continue
+        color = color_by_instance.get(instance.instance_id, SEG_MASK_UNMATCHED_COLOR)
+        tint = np.asarray(color, dtype=np.float32)
         contour = poly.astype(np.int32).reshape(-1, 1, 2)
         mask = np.zeros(out.shape[:2], np.uint8)
         cv2.fillPoly(mask, [contour], 255)
@@ -283,7 +284,7 @@ def draw_seg_masks(
         out[region] = (base * (1.0 - SEG_MASK_ALPHA) + tint * SEG_MASK_ALPHA).astype(
             np.uint8
         )
-        cv2.polylines(out, [contour], True, SEG_MASK_COLOR, thickness, cv2.LINE_AA)
+        cv2.polylines(out, [contour], True, color, thickness, cv2.LINE_AA)
     return out
 
 
@@ -292,7 +293,7 @@ def draw_instances(
     records: list[ILURecord],
     kpt_conf_thres: float = 0.0,
 ) -> np.ndarray:
-    """Instance-tinted footprint fill, skeleton wireframe and keypoint dots."""
+    """Instance-coloured skeleton wireframe and keypoint dots (no face fill)."""
     lw, _, _ = stroke(im)
     out = im.copy()
     for index, record in enumerate(records):
@@ -301,7 +302,6 @@ def draw_instances(
             continue
         color = record_color(index)
         visible = _visible_corners(pose, kpt_conf_thres)
-        _tint_fill(out, np.array(list(visible.values()), dtype=np.float32), color, INSTANCE_FILL_ALPHA)
         for a, b in SKELETON:
             if a in visible and b in visible:
                 cv2.line(
@@ -578,7 +578,7 @@ def build_record_table(
         "OCR texts = associated spots (text confidence) · box = pose method (backend solve/yolo)"
     )
     if has_masks:
-        note += " · mint fill/outline = instance-segmentation mask"
+        note += " · tinted mask = instance segmentation in its box colour (grey = no box)"
     fs = u * 0.75 / 22
     tf = max(1, round(u / 10))
 
@@ -706,6 +706,7 @@ def build_overlay(
     if has_masks:
         title = f"{title} · {len(instances.instances)} seg"
     color_by_index: dict[int, tuple[int, int, int]] = {}
+    color_by_instance: dict[str, tuple[int, int, int]] = {}
     if associations is not None:
         index_by_id = {r.ilu_id: i for i, r in enumerate(records.records)}
         for assoc in associations.associations:
@@ -715,14 +716,17 @@ def build_overlay(
             color = record_color(match)
             for spot_index in assoc.text_spot_indices:
                 color_by_index.setdefault(spot_index, color)
+            if assoc.instance_id is not None:
+                color_by_instance[assoc.instance_id] = color
 
     lw, _, _ = stroke(image)
     img_h, img_w = image.shape[:2]
     obstacles = spot_obstacles(
         text_spots, color_by_index, spot_mode, lw, img_w, img_h
     )
-    out = draw_instances(image, records.records)
-    out = draw_seg_masks(out, instances)
+    # Masks first, so the box skeletons stay crisp on top of the tint.
+    out = draw_seg_masks(image, instances, color_by_instance)
+    out = draw_instances(out, records.records)
     out = draw_text_spots(out, text_spots, color_by_index, mode=spot_mode)
     out = draw_labels(
         out, records.records, title, label_mode=label_mode, obstacles=obstacles

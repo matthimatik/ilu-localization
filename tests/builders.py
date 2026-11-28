@@ -1,5 +1,15 @@
 from schemas.identification import IdentifiedILU, IdentifiedILUs, IdSizeType
-from schemas.vision import Corner, Embedding, Embeddings, PoseBox, PoseBoxes, TextSpot, TextSpots
+from schemas.vision import (
+    Corner,
+    Embedding,
+    Embeddings,
+    Instance,
+    Instances,
+    PoseBox,
+    PoseBoxes,
+    TextSpot,
+    TextSpots,
+)
 
 
 def make_spot(
@@ -51,6 +61,46 @@ def make_box(
     return PoseBox(
         box_id=box_id, corners_px=built, size_class=size_class, confidence=confidence
     )
+
+
+def make_box_from_points(
+    points: list[tuple[float, float] | None],
+    box_id: str = "box-A",
+    size_class: str = "40",
+    confidence: float = 0.9,
+) -> PoseBox:
+    """Pose box with explicit corner pixels (None = not visible)."""
+    return PoseBox(
+        box_id=box_id,
+        corners_px=[Corner(position_px=p, confidence=confidence) for p in points],
+        size_class=size_class,
+        confidence=confidence,
+    )
+
+
+def make_instance(
+    polygon: list[tuple[float, float]],
+    instance_id: str = "seg-0",
+    label: str = "container",
+    confidence: float = 0.9,
+) -> Instance:
+    xs = [p[0] for p in polygon]
+    ys = [p[1] for p in polygon]
+    return Instance(
+        instance_id=instance_id,
+        label=label,
+        confidence=confidence,
+        bbox_px=(min(xs), min(ys), max(xs), max(ys)),
+        polygon_px=polygon,
+    )
+
+
+def make_instances(instances: list[Instance], image_path: str = "img.png") -> Instances:
+    return Instances(image_path=image_path, instances=instances)
+
+
+def rect(x0: float, y0: float, x1: float, y1: float) -> list[tuple[float, float]]:
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
 def make_textspots(spots: list[TextSpot], image_path: str = "img.png") -> TextSpots:

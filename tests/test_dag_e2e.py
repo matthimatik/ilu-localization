@@ -2,6 +2,7 @@ from pathlib import Path
 
 from orchestrator.config import build_pipeline
 from orchestrator.store import ArtifactStore
+from schemas.association import Associations
 from schemas.ilu import ILURecords
 from schemas.run import StageStatus
 
@@ -22,11 +23,18 @@ def test_fixture_pipeline_end_to_end(tmp_path):
         "load_image",
         "textspots",
         "poseboxes",
+        "instanceseg",
         "embeddings",
         "associate",
         "identify",
         "fuse",
     ]
+
+    associations = store.read_model("associate", "associations", Associations)
+    assert {a.pose_box_id: a.instance_id for a in associations.associations} == {
+        "box-A": "seg-0",
+        "box-B": "seg-1",
+    }
 
     records = store.read_model("fuse", "ilu_records", ILURecords)
     assert len(records.records) == 2

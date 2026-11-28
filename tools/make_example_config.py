@@ -71,6 +71,7 @@ stages:
       text_spots: textspots/text_spots
       pose_boxes: pose/pose_boxes
       embeddings: embeddings/embeddings
+      instances: instanceseg/instances
   - name: identify
     impl: identify
     inputs:

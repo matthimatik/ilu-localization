@@ -33,6 +33,7 @@ CANNED_DET = {
         {
             "cls": "container",
             "conf": 0.9,
+            "bbox_xyxy": [-1.0, -1.0, 11.0, 11.0],
             "uv": [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0],
                    [1.0, 1.0], [9.0, 1.0], [9.0, 9.0], [1.0, 9.0]],
             "kpt_conf": [0.9] * 8,
@@ -88,6 +89,9 @@ def test_parse_detections_only():
     assert first.corners_px[7].position_px is None
     assert second.size_class == "trailer"
     assert second.confidence == pytest.approx(0.8)
+    # detection box passes through; older raw output without it parses as None
+    assert first.bbox_px == pytest.approx((-1.0, -1.0, 11.0, 11.0))
+    assert second.bbox_px is None
 
 
 def test_parse_with_pnp_boxes():

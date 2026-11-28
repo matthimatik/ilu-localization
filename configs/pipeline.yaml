@@ -24,6 +24,12 @@ stages:
       image: load_image/image_ref
     cfg:
       source: tests/fixtures/poseboxes.json
+  - name: instanceseg
+    impl: fixture_instances
+    inputs:
+      image: load_image/image_ref
+    cfg:
+      source: tests/fixtures/instances.json
   - name: embeddings
     impl: fixture_embeddings
     inputs:
@@ -36,6 +42,7 @@ stages:
       text_spots: textspots/text_spots
       pose_boxes: poseboxes/pose_boxes
       embeddings: embeddings/embeddings
+      instances: instanceseg/instances
     cfg:
       margin_px: 0.0
   - name: identify

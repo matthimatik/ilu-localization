@@ -3,6 +3,7 @@ from orchestrator.stage import Stage
 from orchestrator.stages.associate import AssociateStage
 from orchestrator.stages.fixture import (
     FixtureEmbeddingsStage,
+    FixtureInstancesStage,
     FixturePoseBoxesStage,
     FixtureTextSpotsStage,
 )
@@ -18,6 +19,7 @@ _REGISTRY: dict[str, type] = {
     "fixture_textspots": FixtureTextSpotsStage,
     "fixture_poseboxes": FixturePoseBoxesStage,
     "fixture_embeddings": FixtureEmbeddingsStage,
+    "fixture_instances": FixtureInstancesStage,
     "pose": PoseBackendStage,
     "mmocr": MmocrBackendStage,
     "instanceseg": InstancesegBackendStage,

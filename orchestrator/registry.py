@@ -10,6 +10,7 @@ from orchestrator.stages.fixture import (
 from orchestrator.stages.fuse import FuseStage
 from orchestrator.stages.identify import IdentifyStage
 from orchestrator.stages.instanceseg import InstancesegBackendStage
+from orchestrator.stages.lift import LiftStage, PassthroughLiftStage
 from orchestrator.stages.load_image import LoadImageStage
 from orchestrator.stages.mmocr_backend import MmocrBackendStage
 from orchestrator.stages.pose import PoseBackendStage
@@ -25,6 +26,8 @@ _REGISTRY: dict[str, type] = {
     "instanceseg": InstancesegBackendStage,
     "associate": AssociateStage,
     "identify": IdentifyStage,
+    "lift": LiftStage,
+    "fixture_lift": PassthroughLiftStage,
     "fuse": FuseStage,
 }
 

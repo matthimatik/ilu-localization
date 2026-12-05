@@ -21,8 +21,6 @@ stages:
       image: load_image/image_ref
     cfg:
       backend_dir: ../ilu-pose-estimation
-      method: upright-tier
-      min_corners: 2
   - name: instanceseg
     impl: instanceseg
     inputs:
@@ -56,12 +54,24 @@ stages:
       pose_boxes: pose/pose_boxes
     cfg:
       backend_dir: ../ilu-identification
+  - name: lift
+    impl: lift
+    inputs:
+      image: load_image/image_ref
+      pose_boxes: pose/pose_boxes
+      detections: pose/detections
+      ilu_ids: identify/ilu_ids
+    cfg:
+      backend_dir: ../ilu-pose-estimation
+      method: upright-tier
+      min_corners: 2
+      use_type_codes: true
   - name: fuse
     impl: fuse
     inputs:
       associations: associate/associations
       text_spots: textspots/text_spots
-      pose_boxes: pose/pose_boxes
+      pose_boxes: lift/pose_boxes
       embeddings: embeddings/embeddings
       image_ref: load_image/image_ref
       ilu_ids: identify/ilu_ids

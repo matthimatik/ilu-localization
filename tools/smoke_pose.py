@@ -8,6 +8,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
 from orchestrator.stage import StageContext
+from orchestrator.stages.lift import LiftStage
 from orchestrator.stages.pose import PoseBackendStage
 from orchestrator.store import ArtifactStore
 from schemas.image import CameraExtrinsics, CameraIntrinsics, CameraModel, ImageRef
@@ -27,7 +28,7 @@ DEFAULT_BACKEND = REPO_ROOT / ".." / "ilu-pose-estimation"
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Smoke-test the pose backend adapter")
+    parser = argparse.ArgumentParser(description="Smoke-test the pose backend adapters (2D pose + 3D lift)")
     parser.add_argument("--image", default=str(DEFAULT_IMAGE))
     parser.add_argument("--meta", default=str(DEFAULT_META))
     parser.add_argument("--backend-dir", default=str(DEFAULT_BACKEND))
@@ -59,15 +60,24 @@ def main() -> int:
 
     store = ArtifactStore(REPO_ROOT / "runs", "smoke-pose")
     store.write_model("input", "image_ref", ref)
-    ctx = StageContext(
+    # pose is 2D only (detection); lift solves the 3D boxes (here without
+    # identify results, i.e. with the backend's own 20/40 ft guess).
+    PoseBackendStage().run(StageContext(
         store=store,
         stage_name="pose",
+        cfg={"backend_dir": args.backend_dir, "_base_dir": str(REPO_ROOT)},
+        inputs={"image": store.path_for("input", "image_ref")},
+    ))
+    LiftStage().run(StageContext(
+        store=store,
+        stage_name="lift",
         cfg={"backend_dir": args.backend_dir, "method": args.method,
              "min_corners": args.min_corners, "_base_dir": str(REPO_ROOT)},
-        inputs={"image": store.path_for("input", "image_ref")},
-    )
-    PoseBackendStage().run(ctx)
-    boxes = store.read_model("pose", "pose_boxes", PoseBoxes)
+        inputs={"image": store.path_for("input", "image_ref"),
+                "pose_boxes": store.path_for("pose", "pose_boxes"),
+                "detections": store.path_for("pose", "detections")},
+    ))
+    boxes = store.read_model("lift", "pose_boxes", PoseBoxes)
     with_pnp = sum(1 for b in boxes.boxes if b.center_m is not None)
     print(f"{image_path.name}: {len(boxes.boxes)} pose boxes ({with_pnp} with world centres)")
     for box in boxes.boxes[:5]:

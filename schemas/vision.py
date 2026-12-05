@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from schemas.image import SCHEMA_VERSION
@@ -51,12 +53,39 @@ class PoseBox(BaseModel):
     bbox_px: tuple[float, float, float, float] | None = None
     method: str = "unknown"
     confidence: float = Field(ge=0.0, le=1.0, default=1.0)
+    # Where size_class and the 3D box come from: the pose backend's own
+    # 20/40 ft guess, or the ISO size/type code read by identify (`lift`).
+    size_source: Literal["pose", "type_code"] = "pose"
 
 
 class PoseBoxes(BaseModel):
     schema_version: str = SCHEMA_VERSION
     image_path: str
     boxes: list[PoseBox]
+
+
+class LiftNote(BaseModel):
+    """What `lift` did with the size/type code of one pose box."""
+
+    box_id: str
+    type_code: str
+    length_m: float | None = None
+    # size_class of the input box (2D pose: "unknown" for containers).
+    pose_size: str
+    # Pose size the code maps to ("20" / "40"); None: not a 20/40 ft length.
+    code_size: str | None = None
+    # used: PnP solved with the code's size; agrees: the input box already had
+    # that size (passthrough); skipped / not_applied: the size was guessed.
+    action: Literal["used", "agrees", "skipped", "not_applied"]
+    reason: str = ""
+
+
+class LiftNotes(BaseModel):
+    schema_version: str = SCHEMA_VERSION
+    image_path: str
+    use_type_codes: bool = True
+    n_hints: int = 0
+    notes: list[LiftNote] = Field(default_factory=list)
 
 
 class Embedding(BaseModel):

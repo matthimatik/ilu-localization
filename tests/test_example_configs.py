@@ -26,6 +26,8 @@ def test_config_text_matches_the_scene_camera():
     assert "method: upright-tier" in text
     assert "min_corners: 2" in text
     assert "instances: instanceseg/instances" in text
+    assert "impl: lift" in text
+    assert "pose_boxes: lift/pose_boxes" in text
 
 
 @pytest.mark.skipif(not SCENE_ROOT.is_dir(), reason="needs the sibling ilu-pose-estimation checkout")
@@ -36,8 +38,22 @@ def test_shipped_example_configs_load():
     assert examples
     for path in examples:
         pipeline = build_pipeline(path, REPO_ROOT)
-        pose = next(s for s in pipeline.specs if s.name == "pose")
-        assert pose.cfg["method"] == "upright-tier"
-        assert pose.cfg["min_corners"] == 2
-        associate = next(s for s in pipeline.specs if s.name == "associate")
-        assert associate.inputs["instances"] == "instanceseg/instances"
+        specs = {s.name: s for s in pipeline.specs}
+        names = [s.name for s in pipeline.specs]
+        # pose is 2D only; the PnP settings live on lift (after identify).
+        assert "method" not in specs["pose"].cfg
+        lift = specs["lift"]
+        assert lift.cfg["method"] == "upright-tier"
+        assert lift.cfg["min_corners"] == 2
+        assert lift.cfg["use_type_codes"] is True
+        assert lift.inputs == {
+            "image": "load_image/image_ref",
+            "pose_boxes": "pose/pose_boxes",
+            "detections": "pose/detections",
+            "ilu_ids": "identify/ilu_ids",
+        }
+        assert names.index("identify") < names.index("lift") < names.index("fuse")
+        assert specs["associate"].inputs["instances"] == "instanceseg/instances"
+        assert specs["associate"].inputs["pose_boxes"] == "pose/pose_boxes"
+        assert specs["identify"].inputs["pose_boxes"] == "pose/pose_boxes"
+        assert specs["fuse"].inputs["pose_boxes"] == "lift/pose_boxes"

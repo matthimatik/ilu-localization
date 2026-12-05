@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from orchestrator.stage import StageContext
+from orchestrator.stages.lift import LiftStage
 from orchestrator.stages.pose import PoseBackendStage, pose_boxes_from_backend
 from orchestrator.store import ArtifactStore
 from schemas.image import CameraExtrinsics, CameraIntrinsics, CameraModel, ImageRef
@@ -132,20 +133,39 @@ def test_pose_backend_on_drone_scene(tmp_path):
     )
     store = ArtifactStore(tmp_path / "runs", "backend-test")
     store.write_model("input", "image_ref", ref)
+    backend_dir = str(REPO_ROOT / ".." / "ilu-pose-estimation")
     ctx = StageContext(
         store=store,
         stage_name="pose",
-        cfg={
-            "backend_dir": str(REPO_ROOT / ".." / "ilu-pose-estimation"),
-            "method": "upright-tier",
-            "min_corners": 2,
-            "_base_dir": str(REPO_ROOT),
-        },
+        cfg={"backend_dir": backend_dir, "_base_dir": str(REPO_ROOT)},
         inputs={"image": store.path_for("input", "image_ref")},
     )
     PoseBackendStage().run(ctx)
-    boxes = store.read_model("pose", "pose_boxes", PoseBoxes)
-    assert len(boxes.boxes) > 0
+    boxes2d = store.read_model("pose", "pose_boxes", PoseBoxes)
+    assert len(boxes2d.boxes) > 0
+    assert all(b.center_m is None for b in boxes2d.boxes)
+    assert all(b.size_class in {"trailer", "unknown"} for b in boxes2d.boxes)
+
+    # 3D lift without identify results: the backend's own 20/40 ft guess.
+    LiftStage().run(
+        StageContext(
+            store=store,
+            stage_name="lift",
+            cfg={
+                "backend_dir": backend_dir,
+                "method": "upright-tier",
+                "min_corners": 2,
+                "_base_dir": str(REPO_ROOT),
+            },
+            inputs={
+                "image": store.path_for("input", "image_ref"),
+                "pose_boxes": store.path_for("pose", "pose_boxes"),
+                "detections": store.path_for("pose", "detections"),
+            },
+        )
+    )
+    boxes = store.read_model("lift", "pose_boxes", PoseBoxes)
+    assert [b.box_id for b in boxes.boxes] == [b.box_id for b in boxes2d.boxes]
     with_world = [b for b in boxes.boxes if b.center_m is not None]
     assert len(with_world) > 0
     assert all(b.size_class in {"20", "40", "trailer", "unknown"} for b in boxes.boxes)

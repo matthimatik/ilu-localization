@@ -53,12 +53,17 @@ stages:
       pose_boxes: poseboxes/pose_boxes
     cfg:
       backend_dir: ../ilu-identification
+  - name: lift
+    impl: fixture_lift
+    inputs:
+      pose_boxes: poseboxes/pose_boxes
+      ilu_ids: identify/ilu_ids
   - name: fuse
     impl: fuse
     inputs:
       associations: associate/associations
       text_spots: textspots/text_spots
-      pose_boxes: poseboxes/pose_boxes
+      pose_boxes: lift/pose_boxes
       embeddings: embeddings/embeddings
       image_ref: load_image/image_ref
       ilu_ids: identify/ilu_ids

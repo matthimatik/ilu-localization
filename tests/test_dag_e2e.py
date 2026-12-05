@@ -27,6 +27,7 @@ def test_fixture_pipeline_end_to_end(tmp_path):
         "embeddings",
         "associate",
         "identify",
+        "lift",
         "fuse",
     ]
 

@@ -36,7 +36,7 @@ def _write_run(run_dir: Path) -> None:
     det0_world = [[v + 0.05 for v in c] for c in _world_box(0.0)]
     det1_world = [[v + 0.05 for v in c] for c in _world_box(10.0)]
 
-    raw_dir = run_dir / "pose" / "raw" / "rgb"
+    raw_dir = run_dir / "lift" / "raw" / "rgb"
     raw_dir.mkdir(parents=True)
     (raw_dir / "detections.json").write_text(
         json.dumps(
@@ -244,6 +244,7 @@ def test_gt_auto_discovery_next_to_image(tmp_path):
 
     run_dir = tmp_path / "runs" / "auto-gt"
     run_dir.mkdir(parents=True)
+    # Run from before the 2D pose / 3D lift split: PnP output under pose/raw.
     raw_dir = run_dir / "pose" / "raw" / "rgb"
     raw_dir.mkdir(parents=True)
     (raw_dir / "detections.json").write_text(

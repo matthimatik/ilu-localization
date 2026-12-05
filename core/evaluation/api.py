@@ -36,7 +36,7 @@ def evaluate(
     """End-to-end 3D localization + identification metrics for one scene.
 
     Predictions are the run's `ILURecord`s with PnP world corners (from
-    `pose/raw`); GT boxes come from the scene's `pose.jsonl`. Matching is
+    `lift/raw`); GT boxes come from the scene's `pose.jsonl`. Matching is
     greedy one-to-one by ascending center distance up to `center_threshold_m`.
     """
     gt_boxes = [

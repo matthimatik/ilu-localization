@@ -34,9 +34,10 @@ def _read_model(path: Path, model_cls):
 def load_run(run_dir: Path | str, base_dir: Path | str) -> RunArtifacts:
     """Read a run's artifacts. `base_dir` resolves relative image paths.
 
-    World corners for the 3D scene come from the pose backend's raw output
-    (`pose/raw/<stem>/detections.json` + `boxes.json`), which only exists for
-    pose-backend runs; fixture runs load without them. Instance-segmentation
+    World corners for the 3D scene come from the pose backend's raw output of
+    the `lift` stage (`lift/raw/<stem>/detections.json` + `boxes.json`; `pose/raw`
+    for runs from before the 2D/3D split), which only exists for pose-backend
+    runs; fixture runs load without them. Instance-segmentation
     masks (`instanceseg/instances.json`) are likewise optional.
     """
     run_dir = Path(run_dir)
@@ -74,10 +75,17 @@ def load_run(run_dir: Path | str, base_dir: Path | str) -> RunArtifacts:
 
 
 def load_pose_raw(run_dir: Path) -> tuple[dict[str, np.ndarray], dict | None]:
-    """Map `det-N` ids to PnP world corners via the same uv match as the stage."""
+    """Map `det-N` ids to PnP world corners via the same uv match as the stage.
+
+    The 3D boxes come from the `lift` stage's raw output; runs from before the
+    2D pose / 3D lift split solved PnP in `pose` and are read from there.
+    """
     world_by_id: dict[str, np.ndarray] = {}
     camera: dict | None = None
-    for det_path in sorted(run_dir.glob("pose/raw/*/detections.json")):
+    det_paths = sorted(run_dir.glob("lift/raw/*/detections.json")) or sorted(
+        run_dir.glob("pose/raw/*/detections.json")
+    )
+    for det_path in det_paths:
         boxes_path = det_path.with_name("boxes.json")
         if not boxes_path.exists():
             continue

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Evaluate a completed pipeline run against synthetic-scene ground truth.
 
-Metrics (world 3D, on `fuse/ilu_records.json` + `pose/raw` PnP corners):
+Metrics (world 3D, on `fuse/ilu_records.json` + the lift stage's `lift/raw` PnP corners;
+`pose/raw` for runs from before the 2D pose / 3D lift split):
     matching     greedy one-to-one by ascending center distance
     detection    precision / recall / F1 at the center threshold
     ranking      AP over center-distance thresholds (pose confidence ranked)
@@ -120,7 +121,7 @@ def main() -> int:
     artifacts = load_run(run_dir, base_dir=REPO_ROOT)
     if not artifacts.world_by_id:
         raise SystemExit(
-            f"no PnP world corners under {run_dir}/pose/raw — "
+            f"no PnP world corners under {run_dir}/lift/raw (or pose/raw) — "
             "3D eval needs a pose-backend run (fixture runs have no world boxes)"
         )
 

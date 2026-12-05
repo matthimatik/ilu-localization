@@ -6,8 +6,9 @@
 
 The camera of a scene is read from its ``meta.json`` (camera_locations / camera_rotations, Blender
 XYZ Euler degrees); the intrinsics are the repo's 4K camera (50 mm on a 36 mm sensor) scaled to the
-image size. The generated config runs the real backends (pose, instance segmentation, OCR) and the
-identify stage, like the other files in ``configs/examples``.
+image size. The generated config runs the real backends (2D pose, instance segmentation, OCR), the
+identify stage and the 3D lift (PnP with ``--method`` / ``--min-corners``, container length from the
+ISO size/type code), like the other files in ``configs/examples``.
 """
 import argparse
 import json
@@ -45,8 +46,6 @@ stages:
       image: load_image/image_ref
     cfg:
       backend_dir: ../ilu-pose-estimation
-      method: {method}
-      min_corners: {min_corners}
   - name: instanceseg
     impl: instanceseg
     inputs:
@@ -80,12 +79,24 @@ stages:
       pose_boxes: pose/pose_boxes
     cfg:
       backend_dir: ../ilu-identification
+  - name: lift
+    impl: lift
+    inputs:
+      image: load_image/image_ref
+      pose_boxes: pose/pose_boxes
+      detections: pose/detections
+      ilu_ids: identify/ilu_ids
+    cfg:
+      backend_dir: ../ilu-pose-estimation
+      method: {method}
+      min_corners: {min_corners}
+      use_type_codes: true
   - name: fuse
     impl: fuse
     inputs:
       associations: associate/associations
       text_spots: textspots/text_spots
-      pose_boxes: pose/pose_boxes
+      pose_boxes: lift/pose_boxes
       embeddings: embeddings/embeddings
       image_ref: load_image/image_ref
       ilu_ids: identify/ilu_ids
@@ -139,7 +150,7 @@ def main() -> int:
                         help=f"scene root (default {DEFAULT_DATASET})")
     parser.add_argument('--out', type=Path, default=None,
                         help="output file (default configs/examples/backends_<scene>.yaml)")
-    parser.add_argument('--method', default='upright-tier', help="PnP method of the pose backend")
+    parser.add_argument('--method', default='upright-tier', help="PnP method of the lift stage (pose backend)")
     parser.add_argument('--min-corners', type=int, default=2, help="minimum visible corners per box")
     parser.add_argument('--pipeline', default='backends-example', help="pipeline name in the config")
     args = parser.parse_args()
@@ -157,9 +168,9 @@ def main() -> int:
     from orchestrator.config import build_pipeline
 
     pipeline = build_pipeline(out, REPO_ROOT)
-    pose = next(s for s in pipeline.specs if s.name == 'pose')
-    print(f"{out}: {pipeline.name}, pose method {pose.cfg['method']}, "
-          f"min_corners {pose.cfg['min_corners']}")
+    lift = next(s for s in pipeline.specs if s.name == 'lift')
+    print(f"{out}: {pipeline.name}, lift method {lift.cfg['method']}, "
+          f"min_corners {lift.cfg['min_corners']}")
     return 0
 
 

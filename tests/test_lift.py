@@ -251,6 +251,14 @@ def test_lift_command(run_env):
     assert "--cam=1.0,2.0,3.0" in cmd and "--rot=40.0,0.0,90.0" in cmd
     assert "--f=5000.0,5000.0" in cmd and "--cx=1920.0" in cmd and "--cy=1080.0" in cmd
     assert "--weights" not in cmd
+    assert "--box-sizes" not in cmd  # backend default (ISO) unless configured
+
+
+def test_lift_box_sizes_passed_through(run_env):
+    store, cfg, fake = run_env
+    _run_lift(store, {**cfg, "box_sizes": "v2"}, _identified(("det-0", "22G1", LEN_20)))
+    cmd = fake.calls[-1]
+    assert cmd[cmd.index("--box-sizes") + 1] == "v2"
 
 
 def test_contradicting_code_sizes_the_box(run_env):

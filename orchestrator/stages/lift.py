@@ -217,6 +217,8 @@ class LiftStage:
             str(raw_dir),
             *pnp_args(ctx.cfg, image_ref),
         ]
+        if "box_sizes" in ctx.cfg:
+            cmd += ["--box-sizes", str(ctx.cfg["box_sizes"])]
         run_backend(cmd, backend_dir, float(ctx.cfg.get("timeout_s", DEFAULT_TIMEOUT_S)))
 
         detections, boxes_json = read_backend_output(raw_dir, image_path.stem)

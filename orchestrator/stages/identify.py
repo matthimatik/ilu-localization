@@ -22,6 +22,25 @@ def ilu_type_for(box: PoseBox, spots: list[TextSpot]) -> str:
     return "container"
 
 
+def spot_payload(spot: TextSpot) -> dict:
+    """One spot in ilu-identification's ``TextSpot`` shape.
+
+    ``chars`` (per-character OCR confidences) is included only when the OCR
+    produced it; ilu-identification treats it as optional.
+    """
+    payload: dict = {
+        "quad": [[p[0], p[1]] for p in spot.quad],
+        "text": spot.text,
+        "score": spot.confidence,
+    }
+    if spot.chars is not None:
+        payload["chars"] = [
+            {"c": c.c, "p": c.p, "alts": [[a, q] for a, q in c.alts]}
+            for c in spot.chars
+        ]
+    return payload
+
+
 def items_for(
     associations: Associations,
     text_spots: TextSpots,
@@ -48,14 +67,7 @@ def items_for(
             {
                 "ilu_id": box.box_id,
                 "ilu_type": ilu_type,
-                "spots": [
-                    {
-                        "quad": [[p[0], p[1]] for p in spot.quad],
-                        "text": spot.text,
-                        "score": spot.confidence,
-                    }
-                    for spot in spots
-                ],
+                "spots": [spot_payload(spot) for spot in spots],
             }
         )
     return items, placeholders

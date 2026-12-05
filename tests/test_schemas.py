@@ -1,8 +1,11 @@
+import pytest
+from pydantic import ValidationError
+
 from schemas.association import Association, Associations
 from schemas.ilu import IdentificationMethod, ILURecord, ILURecords
 from schemas.image import CameraIntrinsics, CameraModel, ImageRef
 from schemas.run import RunManifest, StageResult, StageStatus
-from schemas.vision import Embeddings, PoseBoxes, TextSpots
+from schemas.vision import CharProb, Embeddings, PoseBoxes, TextSpot, TextSpots
 from tests.builders import make_embeddings, make_poseboxes, make_spot, make_textspots
 
 
@@ -70,3 +73,32 @@ def test_run_manifest_roundtrip():
     again = RunManifest.model_validate_json(manifest.model_dump_json())
     assert again == manifest
     assert again.stages[0].status == StageStatus.success
+
+
+def test_text_spot_chars_roundtrip():
+    plain = make_spot(text="AB")
+    assert plain.chars is None
+    assert TextSpot.model_validate_json(plain.model_dump_json()) == plain
+    # older artifacts have no chars key at all
+    legacy = plain.model_dump()
+    del legacy["chars"]
+    assert TextSpot.model_validate(legacy).chars is None
+
+    with_chars = plain.model_copy(
+        update={
+            "chars": [
+                CharProb(c="A", p=0.9, alts=[("4", 0.05), ("R", 0.01)]),
+                CharProb(c="B", p=0.6),
+            ]
+        }
+    )
+    again = TextSpot.model_validate_json(with_chars.model_dump_json())
+    assert again == with_chars
+    assert again.chars[0].alts[0] == ("4", 0.05)
+    assert again.chars[1].alts == []
+    assert "".join(c.c for c in again.chars) == again.text
+
+
+def test_char_prob_rejects_out_of_range():
+    with pytest.raises(ValidationError):
+        CharProb(c="A", p=1.5)

@@ -7,7 +7,7 @@ from core.fusion.iso6346 import ISO_6346_ID_REGEX, normalize
 from orchestrator.stage import StageContext
 from orchestrator.stages.util import load_model, resolve_path
 from schemas.image import ImageRef
-from schemas.vision import TextSpot, TextSpots
+from schemas.vision import CharProb, TextSpot, TextSpots
 
 DEFAULT_DET = "configs/textdet/dbnetpp/dbnetpp_resnet50-dcnv2_fpnc_30e_synth_v1.py"
 DEFAULT_DET_WEIGHTS = (
@@ -28,10 +28,27 @@ def resolve_backend_model(value: str, backend_dir: Path) -> str:
     return value
 
 
+def chars_from_runner(raw_text: str, text: str, raw_chars: list | None) -> list[CharProb] | None:
+    """Parse a runner spot's optional ``chars``, aligned with the stripped ``text``.
+
+    Entries for whitespace that ``.strip()`` removed from ``raw_text`` are
+    dropped. Returns None when the runner gave no ``chars`` or they do not
+    spell ``text``.
+    """
+    if not raw_chars or len(raw_chars) != len(raw_text):
+        return None
+    lead = len(raw_text) - len(raw_text.lstrip())
+    chars = [CharProb.model_validate(c) for c in raw_chars[lead : lead + len(text)]]
+    if "".join(c.c for c in chars) != text:
+        return None
+    return chars
+
+
 def text_spots_from_runner(data: dict, image_path: str) -> TextSpots:
     spots: list[TextSpot] = []
     for entry in data["spots"]:
-        text = str(entry["text"]).strip()
+        raw_text = str(entry["text"])
+        text = raw_text.strip()
         norm = normalize(text)
         text_type = "id_iso6346" if ISO_6346_ID_REGEX.match(norm) else "unknown"
         spots.append(
@@ -40,6 +57,7 @@ def text_spots_from_runner(data: dict, image_path: str) -> TextSpots:
                 text=text,
                 text_type=text_type,
                 confidence=min(1.0, max(0.0, float(entry["score"]))),
+                chars=chars_from_runner(raw_text, text, entry.get("chars")),
             )
         )
     return TextSpots(image_path=image_path, spots=spots)

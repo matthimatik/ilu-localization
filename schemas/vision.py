@@ -5,11 +5,28 @@ from schemas.image import SCHEMA_VERSION
 Point2D = tuple[float, float]
 
 
+class CharProb(BaseModel):
+    """Recognizer confidence for one character of ``TextSpot.text``.
+
+    Shared format with ``../mmocr`` and ``../ilu-identification``: ``c`` is
+    the character as recognized (any case), ``p`` its softmax probability at
+    that decoding step, ``alts`` up to 3 next most likely characters as
+    ``(char, prob)``, best first, special tokens excluded.
+    """
+
+    c: str
+    p: float = Field(ge=0.0, le=1.0)
+    alts: list[tuple[str, float]] = Field(default_factory=list)
+
+
 class TextSpot(BaseModel):
     quad: list[Point2D]
     text: str
     text_type: str
     confidence: float = Field(ge=0.0, le=1.0)
+    # One entry per character of ``text`` (``"".join(c.c) == text``). None:
+    # no character information (fixtures, older mmocr, other recognizers).
+    chars: list[CharProb] | None = None
 
 
 class TextSpots(BaseModel):

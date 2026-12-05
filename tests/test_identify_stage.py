@@ -8,7 +8,7 @@ from orchestrator.stages.identify import IdentifyStage, ilu_type_for, items_for,
 from orchestrator.store import ArtifactStore
 from schemas.association import Association, Associations
 from schemas.identification import IdentifiedILUs
-from schemas.vision import PoseBoxes, TextSpots
+from schemas.vision import CharProb, PoseBoxes, TextSpots
 from tests.builders import make_box, make_poseboxes, make_spot, make_textspots
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -174,3 +174,29 @@ def test_identify_stage_end_to_end(tmp_path):
     assert entry.id_valid
     assert entry.size_type is not None
     assert entry.size_type.code == "45G1"
+
+
+class TestItemsForChars:
+    def test_forwards_chars(self):
+        chars = [
+            CharProb(c="A", p=0.9, alts=[("4", 0.05)]),
+            CharProb(c="B", p=0.55),
+        ]
+        spots = make_textspots(
+            [
+                make_spot(text="AB").model_copy(update={"chars": chars}),
+                make_spot(text="45G1", center=(200, 100)),
+            ]
+        )
+        boxes = make_poseboxes([make_box(box_id="box-A")])
+        assoc = Associations(
+            associations=[Association(pose_box_id="box-A", text_spot_indices=[0, 1])]
+        )
+        items, _ = items_for(assoc, spots, boxes)
+        with_chars, without = items[0]["spots"]
+        assert with_chars["chars"] == [
+            {"c": "A", "p": 0.9, "alts": [["4", 0.05]]},
+            {"c": "B", "p": 0.55, "alts": []},
+        ]
+        assert "chars" not in without
+        json.dumps(items)  # the payload goes to the runner as JSON

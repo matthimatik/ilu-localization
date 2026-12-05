@@ -3,6 +3,41 @@ import argparse
 import json
 from pathlib import Path
 
+# Shared `chars` format (matthimatik/mmocr#1, ilu-localization#3,
+# ilu-identification#1): one {"c", "p", "alts"} entry per character of text,
+# alts = up to MAX_ALTS [char, prob] pairs, best first.
+MAX_ALTS = 3
+
+
+def _prob(value) -> float:
+    # 6 significant digits, not decimals: the synth recognizer's alternatives
+    # are often ~1e-10 and their ratios still matter for repair.
+    return min(1.0, max(0.0, float(f"{float(value):.6g}")))
+
+
+def build_chars(text, char_scores, char_alts):
+    """Per-character confidences for one spot, or None if unavailable.
+
+    ``char_scores`` / ``char_alts`` are one item of the inferencer's
+    ``rec_char_scores`` / ``rec_char_alts``. Returns None when the scores are
+    missing or do not line up with ``text``; ``char_alts`` may be None (e.g.
+    a CTC recognizer), which gives empty ``alts``.
+    """
+    if char_scores is None or len(char_scores) != len(text):
+        return None
+    if char_alts is None:
+        char_alts = [[] for _ in text]
+    if len(char_alts) != len(text):
+        return None
+    return [
+        {
+            "c": c,
+            "p": _prob(p),
+            "alts": [[str(a), _prob(q)] for a, q in (alts or [])[:MAX_ALTS]],
+        }
+        for c, p, alts in zip(text, char_scores, char_alts)
+    ]
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(
@@ -50,6 +85,9 @@ def main() -> int:
     det_scores = pred.get("det_scores") or []
     rec_texts = pred.get("rec_texts") or []
     rec_scores = pred.get("rec_scores") or []
+    # Absent with an mmocr checkout older than matthimatik/mmocr#1.
+    rec_char_scores = pred.get("rec_char_scores")
+    rec_char_alts = pred.get("rec_char_alts")
 
     spots = []
     for i, poly in enumerate(polygons):
@@ -61,15 +99,19 @@ def main() -> int:
         det_score = float(det_scores[i]) if i < len(det_scores) else 1.0
         rec_score = float(rec_scores[i]) if i < len(rec_scores) else 1.0
         text = rec_texts[i] if i < len(rec_texts) else ""
-        spots.append(
-            {
-                "quad": quad,
-                "text": text,
-                "det_score": det_score,
-                "rec_score": rec_score,
-                "score": det_score * rec_score,
-            }
-        )
+        spot = {
+            "quad": quad,
+            "text": text,
+            "det_score": det_score,
+            "rec_score": rec_score,
+            "score": det_score * rec_score,
+        }
+        if rec_char_scores is not None and i < len(rec_char_scores):
+            alts = rec_char_alts[i] if rec_char_alts and i < len(rec_char_alts) else None
+            chars = build_chars(text, rec_char_scores[i], alts)
+            if chars is not None:
+                spot["chars"] = chars
+        spots.append(spot)
     Path(args.out).write_text(
         json.dumps({"image": args.image, "spots": spots}, indent=1)
     )

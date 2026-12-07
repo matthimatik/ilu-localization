@@ -217,7 +217,29 @@ def stage_thumbs(img, arts, records, focus, poly_by_id, spots_by_id, out: Path) 
         x1, y1 = q.min(axis=0)
         x2, y2 = q.max(axis=0)
         owner = np.array([[x1, y1], [x1 + (x2 - x1) * 0.4, y2]], np.float32)  # owner code part
-        write_closeup(lift, owner, out / "problem-owner.jpg", width=320)
+        write_centered(lift, owner, out / "problem-owner.jpg", width=400, aspect=2.5)
+
+
+def write_centered(im: np.ndarray, pts: np.ndarray, path: Path, width: int, aspect: float) -> None:
+    """Crop of a fixed aspect, centred on `pts`, the text filling about half its height."""
+    x1, y1 = pts.min(axis=0)
+    x2, y2 = pts.max(axis=0)
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    w = max((x2 - x1) * 1.35, (y2 - y1) * 1.8 * aspect)
+    h = w / aspect
+    H, W = im.shape[:2]
+    # OCR quads carry uneven padding: centre vertically on the glyph rows inside the quad
+    qy1, qy2 = int(max(y1, 0)), int(min(y2, H))
+    gray = cv2.cvtColor(im[qy1:qy2, int(max(x1, 0)) : int(min(x2, W))], cv2.COLOR_BGR2GRAY).astype(int)
+    ink = np.abs(gray - np.median(gray)) > 50
+    prof = ink.sum(axis=1)  # door bars add a low floor to every row
+    rows = np.where(prof > 0.4 * prof.max())[0]
+    if len(rows):
+        cy = qy1 + (rows.min() + rows.max()) / 2
+    x1, y1 = int(np.clip(cx - w / 2, 0, W - w)), int(np.clip(cy - h / 2, 0, H - h))
+    crop = im[y1 : y1 + int(h), x1 : x1 + int(w)]
+    crop = cv2.resize(crop, (width, round(width / aspect)), interpolation=cv2.INTER_CUBIC)
+    cv2.imwrite(str(path), crop, [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
 def write_closeup(im: np.ndarray, pts: np.ndarray, path: Path, width: int) -> None:

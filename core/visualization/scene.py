@@ -5,7 +5,8 @@ drawn as 12 edges with None breaks, plus a camera marker and FOV frustum.
 
 Text spotting shows up as: OCR lines in each record's hover, ISO-code tags at
 the top-face centre, and 3D spot markers where the camera ray through the spot
-quad hits the box (camera runs only).
+quad hits the box (camera runs only; their text shows on hover). Each box
+also gets a faint face mesh, so the hover works anywhere on the box.
 """
 
 from pathlib import Path
@@ -53,32 +54,65 @@ def box_lines(corners: np.ndarray) -> tuple[list, list, list]:
     return xs, ys, zs
 
 
+# Legend / hover wording per identification method.
+METHOD_LABELS = {
+    IdentificationMethod.code: "ID read",
+    IdentificationMethod.embedding_rank: "matched by appearance",
+    IdentificationMethod.unknown: "no ID",
+}
+METHOD_DETAIL = {
+    IdentificationMethod.code: "ID read from the text, check digit valid",
+    IdentificationMethod.embedding_rank: "ID ranked by appearance (embedding)",
+    IdentificationMethod.unknown: "no valid ID among the texts read",
+}
+
+
+def _fmt_code(code: str) -> str:
+    """`SXDU6456355` -> `SXDU 645635 5` (owner, serial, check digit)."""
+    if len(code) == 11 and code[:4].isalpha():
+        return f"{code[:4]} {code[4:10]} {code[10]}"
+    return code
+
+
 def _hover(
     record: ILURecord,
     extra: str = "",
     ocr_spots: list[TextSpot] | None = None,
 ) -> str:
-    parts = [
-        f"<b>{record.ilu_id}</b>",
-        f"{record.category}, size {record.size_class or '?'}",
-        f"ISO code: {record.iso_code or 'none'}",
-        f"method: {record.identification_method.value}",
-    ]
+    """Hover text: which unit, what it is, how sure, where, what was read."""
+    title = _fmt_code(record.iso_code) if record.iso_code else "ID unknown"
+    parts = [f"<b>{title}</b>"]
+
+    what = record.category
+    if record.size_class and record.size_class not in ("unknown", record.category):
+        what += f", {record.size_class} ft"
+    pose = record.pose
+    if pose is not None and pose.size_source == "type_code":
+        what += f" (length from size code {record.size_type})" if record.size_type else " (length from size code)"
+    elif pose is not None and record.category == "container":
+        what += " (length guessed from the image)"
+    parts.append(what)
+    parts.append(METHOD_DETAIL[record.identification_method])
+
     confs = record.confidences or {}
-    if confs:
-        parts.append(
-            "conf: " + ", ".join(f"{k} {v:.2f}" for k, v in sorted(confs.items()))
-        )
-    if record.pose is not None and record.pose.center_m is not None:
-        c = record.pose.center_m
-        parts.append(f"centre ({c[0]:.2f}, {c[1]:.2f}, {c[2]:.2f}) m")
+    sure = []
+    if "pose" in confs:
+        sure.append(f"pose {confs['pose']:.0%}")
+    if record.iso_code and "ocr" in confs:
+        sure.append(f"ID {confs['ocr']:.0%}")
+    if sure:
+        parts.append("confidence: " + ", ".join(sure))
+    if pose is not None and pose.center_m is not None:
+        c = pose.center_m
+        parts.append(f"position: x {c[0]:.1f}, y {c[1]:.1f}, z {c[2]:.1f} m")
     if ocr_spots:
         parts.append(
-            "OCR: "
-            + "; ".join(f"{spot.text} {spot.confidence:.2f}" for spot in ocr_spots)
+            "text read: "
+            + ", ".join(f"{spot.text} ({spot.confidence:.0%})" for spot in ocr_spots)
         )
     if extra:
-        parts.append(extra)
+        parts.append(f"<i>{extra}</i>")
+    parts.append(f"<span style='opacity:.7'>{record.ilu_id}</span>")
     return "<br>".join(parts)
 
 
@@ -92,6 +126,11 @@ def add_box(
     group: str = "",
     show_legend: bool = False,
 ) -> None:
+    """Wireframe plus a faint face mesh that carries the hover.
+
+    Scatter3d lines only react to hover at their vertices (the 8 corners), so
+    the mesh makes the whole box hoverable.
+    """
     xs, ys, zs = box_lines(corners)
     fig.add_trace(
         go.Scatter3d(
@@ -103,6 +142,25 @@ def add_box(
             name=name,
             legendgroup=group or name,
             showlegend=show_legend,
+            hovertext=hover,
+            hoverinfo="text",
+        )
+    )
+    tris = [(a, b, c) for a, b, c, _ in FACES] + [(a, c, d) for a, _, c, d in FACES]
+    fig.add_trace(
+        go.Mesh3d(
+            x=corners[:, 0],
+            y=corners[:, 1],
+            z=corners[:, 2],
+            i=[t[0] for t in tris],
+            j=[t[1] for t in tris],
+            k=[t[2] for t in tris],
+            color=color,
+            opacity=0.12,
+            flatshading=True,
+            name=name,
+            legendgroup=group or name,
+            showlegend=False,
             hovertext=hover,
             hoverinfo="text",
         )
@@ -218,7 +276,7 @@ def plot_scene(
             record.identification_method, ("#9e9e9e", "dash")
         )
         color, dash = style
-        name = record.identification_method.value
+        name = METHOD_LABELS[record.identification_method]
         corners = world_by_id.get(record.ilu_id)
         ocr_spots = spot_by_id.get(record.ilu_id, [])
         if corners is not None:
@@ -275,10 +333,9 @@ def plot_scene(
                 x=[p[0] for p, _ in spots],
                 y=[p[1] for p, _ in spots],
                 z=[p[2] for p, _ in spots],
-                mode="markers+text",
+                # text only on hover: printed labels pile up on dense stacks
+                mode="markers",
                 text=[text for _, text in spots],
-                textposition="top center",
-                textfont={"color": OCR_COLOR, "size": 10},
                 marker={"size": 4, "color": OCR_COLOR},
                 name="text spots",
                 showlegend=False,
@@ -296,7 +353,8 @@ def plot_scene(
             "yaxis_title": "y (m)",
             "zaxis_title": "z (m)",
         },
-        legend={"itemsizing": "constant"},
+        legend={"itemsizing": "constant", "title": {"text": "identification"}},
+        hoverlabel={"align": "left", "font": {"size": 13}},
         margin={"l": 0, "r": 0, "t": 40, "b": 0},
         height=750,
     )

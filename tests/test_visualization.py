@@ -221,8 +221,8 @@ def test_scene_hover_includes_ocr(fixture_run):
         hover_parts.append(hover if isinstance(hover, str) else " ".join(hover))
     hovers = " ".join(hover_parts)
     # box-A is associated with the BMOU code and the 45G1 size-code spots
-    assert "OCR: " in hovers
-    assert "BMOU2372713 0.94" in hovers
+    assert "text read: " in hovers
+    assert "BMOU2372713 (94%)" in hovers
 
 
 def test_spot_world_lands_on_box():
@@ -320,7 +320,12 @@ def test_scene_iso_tags_and_spot_markers():
     assert np.allclose(  # ray through the quad centre hits the near face
         [marker.x[0], marker.y[0], marker.z[0]], (0.0, 0.0, 2.0)
     )
-    assert "OCR: BMOU2372713 0.90" in by_name["code"].hovertext
+    hover = by_name["ID read"].hovertext
+    assert "text read: BMOU2372713 (90%)" in hover
+    assert "<b>BMOU 237271 3</b>" in hover
+    # the face mesh carries the same hover, so the whole box is hoverable
+    mesh = next(t for t in fig.data if t.type == "mesh3d")
+    assert mesh.hovertext == hover
 
 
 def test_ocr_cell_items_wrap_without_loss():

@@ -4,7 +4,8 @@ Single-page project site, served from the `master` branch
 (GitHub → Settings → Pages → Deploy from branch → `master` / `/docs`).
 
 No build step: `index.html`, `assets/css/style.css` and ES modules under
-`assets/js/` (`main.js`, `scene.js` = three.js demo viewer, `flow.js` =
+`assets/js/` (`main.js`, `problem.js` = data-driven visuals of the problem section,
+`scene.js` = three.js demo viewer, `flow.js` =
 "How it works" flowchart). three.js comes from the jsDelivr CDN via an import map.
 
 ## Generated files

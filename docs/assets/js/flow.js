@@ -86,8 +86,6 @@ const EDGES = [
   { from: 'lift', to: 'output', label: '3D box' },
 ];
 
-const ORDER = ['photo', 'text', 'masks', 'corners', 'assoc', 'identify', 'camera', 'lift', 'output'];
-
 function details(f) {
   const fix = f.candidates?.[0]?.edits?.match(/(\S+) char (\S)->(\S)/);
   const read = f.ocr.find(o => o.text.length === 11 && o.text !== f.iso)?.text;
@@ -148,7 +146,7 @@ function details(f) {
 }
 
 export function initFlow(data, els) {
-  const { flow, svg, detail, playBtn, stepEl } = els;
+  const { flow, svg, detail } = els;
   const f = data.focus;
   const ns = nodes(f);
   const text = details(f);
@@ -160,7 +158,7 @@ export function initFlow(data, els) {
     el.className = `fnode ${n.kind || ''} ${n.cls || ''}`;
     el.style.left = `${n.x}px`; el.style.top = `${n.y}px`; el.style.width = `${n.w}px`;
     el.innerHTML = `${n.body ? `<div class="fbody">${n.body}</div>` : ''}<div class="ftext"><b>${n.title}</b><span>${n.sub}</span></div>`;
-    el.addEventListener('click', () => { stop(); select(n.id); });
+    el.addEventListener('click', () => select(n.id));
     el.addEventListener('pointerenter', () => trace(n.id));
     el.addEventListener('pointerleave', () => trace(current));
     flow.appendChild(el);
@@ -261,8 +259,6 @@ export function initFlow(data, els) {
     current = id;
     trace(id);
     const t = text[id];
-    const idx = ORDER.indexOf(id);
-    stepEl.textContent = idx >= 0 ? idx + 1 : '–';
     detail.innerHTML = t ? `
       <div class="fd-main">
         <h3>${t.title}</h3>
@@ -273,26 +269,9 @@ export function initFlow(data, els) {
     detail.classList.add('show');
   }
 
-  // ---------- play ----------
-  let timer = null;
-  function stop() { clearInterval(timer); timer = null; playBtn.textContent = '▶ play'; }
-  function play() {
-    let i = Math.max(0, ORDER.indexOf(current) + 1);
-    if (i >= ORDER.length) i = 0;
-    select(ORDER[i]);
-    playBtn.textContent = '❚❚ pause';
-    timer = setInterval(() => {
-      i += 1;
-      if (i >= ORDER.length) { stop(); return; }
-      select(ORDER[i]);
-    }, 4200);
-  }
-  playBtn.addEventListener('click', () => (timer ? stop() : play()));
-  document.getElementById('flow-total').textContent = ORDER.length;
-
   layoutEdges();
   window.addEventListener('load', layoutEdges);
   detail.innerHTML = `<div class="fd-main"><h3>Follow one container</h3>
-    <p>Each box is one step. Click a step to see what it does, why it’s needed and what runs under the hood, or press <b>play</b> to walk through all of them in order.</p></div>
+    <p>Each box is one step. Click a step to see what it does, why it’s needed and what runs under the hood.</p></div>
     <div class="fd-tech"><h4>the example</h4><p>Container <code>${fmtIso(f.iso)}</code> from the demo above: a 40&nbsp;ft box in the upper tier whose ID was misread once and repaired.</p></div>`;
 }

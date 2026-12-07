@@ -13,10 +13,12 @@ const toV = ([x, y, z]) => new THREE.Vector3(x, z, -y);
 const fmtIso = (c) => c && c.length === 11 ? `${c.slice(0,4)} ${c.slice(4,10)} ${c.slice(10)}` : (c || '');
 const ease = (t) => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
 
+// ok / bad: ID checked against ground truth. unchecked: an ID was read, but the
+// box matched no true container, so there is nothing to compare it with.
 export function statusOf(rec) {
   if (!rec.iso) return 'none';
-  if (rec.eval && rec.eval.id_correct === false) return 'bad';
-  return 'ok';
+  if (!rec.eval) return 'unchecked';
+  return rec.eval.id_correct === false ? 'bad' : 'ok';
 }
 
 function boxGeometry(corners) {
@@ -282,6 +284,9 @@ export function initScene(data, els) {
     } else if (st === 'bad') {
       which = row('which', `<code class="big strike">${fmtIso(r.iso)}</code>`, 'bad',
         `${read ? `read as “${read}”, “fixed” (${repair}) to a valid but wrong code. ` : 'valid check digit, but not this unit. '}Truly <code>${fmtIso(r.eval.gt_iso)}</code>`);
+    } else if (st === 'unchecked') {
+      which = row('which', `<code class="big">${fmtIso(r.iso)}</code>`, 'none',
+        'read, but can’t be checked: this box is not near any true container');
     } else {
       which = row('which', '<span class="muted">unknown</span>', 'none',
         `no valid ID among the texts read${r.eval?.gt_iso ? `. Truly <code>${fmtIso(r.eval.gt_iso)}</code>` : ''}`);
@@ -347,7 +352,7 @@ export function initScene(data, els) {
       <div><b>${(m.median_center_error_m * 100).toFixed(0)} cm</b><span>median error of placed</span></div>
       <div><b>${ok}</b><span>IDs read correctly</span></div>
       <div><b>${bad}</b><span>IDs read wrong</span></div>
-      <div><b>${none}</b><span>no ID read</span></div>`;
+      <div><b>${none}</b><span>no ID, or not checkable</span></div>`;
     note.classList.toggle('guess', mode === 'guess');
   }
   renderStats();

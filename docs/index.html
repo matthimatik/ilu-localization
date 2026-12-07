@@ -31,57 +31,129 @@
 
 <!-- ==================== PROBLEM ==================== -->
 <header class="hero" id="problem">
-  <div class="wrap">
-    <p class="kicker">Container terminals · computer vision</p>
-    <h1>Which container is <span class="accent">where</span>?</h1>
-    <p class="lead">
-      A container terminal holds thousands of shipping containers, swap bodies and trailers.
-      Logistics people call them <strong>intermodal loading units (ILUs)</strong>. They are stacked,
-      moved and restacked all day, and the yard records slowly stop matching reality. Today, checking
-      means someone driving the rows and reading ID codes off the boxes.
-    </p>
-    <p class="lead">
-      This project turns <strong>a single camera image</strong>, taken from a drone or a vehicle, into
-      an inventory: every unit in view found, identified by its code, and placed in 3D in metres.
-    </p>
+  <div class="wrap wide">
+    <div class="hero-grid">
+      <div>
+        <p class="kicker">Container terminals · computer vision</p>
+        <h1>Which container is <span class="accent">where</span>?</h1>
+        <p class="lead">
+          A container terminal holds thousands of shipping containers, swap bodies and trailers.
+          Logistics people call them <strong>intermodal loading units (ILUs)</strong>. They are stacked,
+          moved and restacked all day, and the yard records slowly stop matching reality. Today, checking
+          means someone driving the rows and reading ID codes off the boxes.
+        </p>
+        <p class="lead">
+          This project turns <strong>a single camera image</strong>, taken from a drone or a vehicle, into
+          an inventory: every unit in view found, identified by its code, and placed in 3D in metres.
+        </p>
+      </div>
+      <figure class="hero-shot">
+        <div class="hero-img">
+          <img id="hero-img" alt="A stack of shipping containers in front of a hillside" />
+          <svg id="hero-svg" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+        <figcaption>One camera image, <span id="hero-count">19</span> containers. Which one is which, and
+          where exactly does each stand?</figcaption>
+      </figure>
+    </div>
 
     <div class="questions">
       <div class="q">
-        <span class="qn">1</span>
-        <h3>What is it?</h3>
-        <p>A container or a trailer? 20&nbsp;ft or 40&nbsp;ft long?</p>
+        <div class="qv">
+          <svg viewBox="0 0 260 120" class="what-svg" aria-label="A 40 ft container is twice as long as a 20 ft one">
+            <defs>
+              <pattern id="corr" width="6" height="10" patternUnits="userSpaceOnUse">
+                <line x1="3" y1="0" x2="3" y2="10" stroke="rgba(255,255,255,.18)" stroke-width="1.4" />
+              </pattern>
+            </defs>
+            <rect x="20" y="12" width="220" height="44" rx="2" class="c40" />
+            <rect x="20" y="12" width="220" height="44" rx="2" fill="url(#corr)" />
+            <text x="130" y="39" text-anchor="middle">40 ft · 12.19 m</text>
+            <rect x="20" y="68" width="110" height="44" rx="2" class="c20" />
+            <rect x="20" y="68" width="110" height="44" rx="2" fill="url(#corr)" />
+            <text x="75" y="95" text-anchor="middle">20 ft · 6.06 m</text>
+            <text x="140" y="95" class="dim">both 2.44 m wide</text>
+          </svg>
+        </div>
+        <div class="qt">
+          <span class="qn">1</span>
+          <h3>What is it?</h3>
+          <p>A container or a trailer? 20&nbsp;ft or 40&nbsp;ft long? The two standard lengths differ by
+            6&nbsp;m.</p>
+        </div>
       </div>
       <div class="q">
-        <span class="qn">2</span>
-        <h3>Which one?</h3>
-        <p>Its unique ID. Containers carry an ISO&nbsp;6346 code such as
-          <code class="iso">MSCU&nbsp;123456&nbsp;<b>6</b></code>: owner, serial number and a check digit.</p>
+        <div class="qv id-visual">
+          <img src="assets/img/showcase/problem-id.jpg" alt="Close-up of an ID marking on a container door" />
+          <div class="id-parts">
+            <span class="ip own"><b id="ip-own">SXD</b><i>owner</i></span><span class="ip cat"><b id="ip-cat">U</b><i>category</i></span><span class="ip ser"><b id="ip-ser">645635</b><i>serial</i></span><span class="ip chk"><b id="ip-chk">5</b><i>check</i></span>
+            <span class="ip type"><b id="ip-type">42G1</b><i>size / type</i></span>
+          </div>
+        </div>
+        <div class="qt">
+          <span class="qn">2</span>
+          <h3>Which one?</h3>
+          <p>Its unique ID. Containers carry an ISO&nbsp;6346 code: owner, category, serial number and a check
+            digit computed from the other ten characters. Next to it, a size/type code.</p>
+        </div>
       </div>
       <div class="q">
-        <span class="qn">3</span>
-        <h3>Where is it?</h3>
-        <p>Its position and orientation in the world, so it can be put on the yard map.</p>
+        <div class="qv">
+          <svg viewBox="0 0 260 120" id="where-map" class="where-svg" aria-label="Top view of the containers with one marked"></svg>
+        </div>
+        <div class="qt">
+          <span class="qn">3</span>
+          <h3>Where is it?</h3>
+          <p>Its position and orientation in metres, so it can be put on the yard map. Above: the scene from
+            the image, seen from the top.</p>
+        </div>
       </div>
     </div>
 
     <h2 class="hard-title">Why a photo alone is hard</h2>
     <div class="hard">
       <div>
+        <div class="hv">
+          <svg viewBox="0 0 260 110" class="depth-svg" aria-label="The front view of a 20 ft and a 40 ft container is identical">
+            <rect x="14" y="22" width="48" height="51" rx="2" class="door" />
+            <line x1="38" y1="22" x2="38" y2="73" class="bar" />
+            <line x1="26" y1="22" x2="26" y2="73" class="bar thin" /><line x1="50" y1="22" x2="50" y2="73" class="bar thin" />
+            <text x="38" y="92" text-anchor="middle">front</text>
+            <text x="80" y="52" class="arrow">→</text>
+            <rect x="104" y="20" width="58" height="25" rx="2" class="side" />
+            <rect x="104" y="56" width="116" height="25" rx="2" class="side" />
+            <rect x="104" y="20" width="10" height="25" class="end" /><rect x="104" y="56" width="10" height="25" class="end" />
+            <text x="170" y="37">20 ft?</text>
+            <text x="228" y="73">40 ft?</text>
+            <text x="104" y="100">same door, unknown length</text>
+          </svg>
+        </div>
         <h4>A photo has no depth</h4>
         <p>From the front, a 40&nbsp;ft container looks exactly like a 20&nbsp;ft one. The length is
           hidden behind its own door.</p>
       </div>
       <div>
+        <div class="hv img">
+          <img src="assets/img/showcase/problem-owner.jpg" alt="Close-up of the first letters of an ID, partly hidden by a door bar" />
+          <span class="hv-tag" id="misread-tag">read “SXOU”, really “SXDU”</span>
+        </div>
         <h4>Codes are small and worn</h4>
-        <p>Rust, paint and steep angles make text recognition misread characters: a&nbsp;0 becomes
-          an&nbsp;O, an&nbsp;8 a&nbsp;B.</p>
+        <p id="misread-text">Rust, steep angles and door bars make text recognition misread characters. Here a
+          bar hides half of the D, so it reads as an O.</p>
       </div>
       <div>
+        <div class="hv img">
+          <img src="assets/img/showcase/problem-stack.jpg" alt="Containers stacked side by side and on top of each other" />
+        </div>
         <h4>Stacks touch</h4>
-        <p>Units stand side by side and on top of each other. A code near an edge has to be given to the
-          right box.</p>
+        <p>Units stand side by side and on top of each other, each with its own markings. Every code has
+          to be given to the right box.</p>
       </div>
       <div>
+        <div class="hv wrong">
+          <div class="wr bad"><code>VAEU 410950 5</code><span>✗ wrong box: a truck drives to the wrong place</span></div>
+          <div class="wr none"><code>ID unknown</code><span>? flagged: someone takes a look</span></div>
+        </div>
         <h4>Wrong is worse than unknown</h4>
         <p>A confidently wrong ID sends a truck to the wrong box. When the system isn't sure, it should
           say so.</p>
@@ -112,11 +184,9 @@
         <div class="pip-img">
           <img id="pip-img" alt="Input image: stacked shipping containers in front of a hillside at dusk" />
           <svg id="pip-svg" preserveAspectRatio="none"></svg>
+          <button class="icon pip-toggle" id="pip-toggle" title="Enlarge input image" aria-label="Enlarge input image">⤢</button>
         </div>
-        <figcaption>
-          <span>input image</span>
-          <button class="icon" id="pip-toggle" title="Enlarge input image">⤢</button>
-        </figcaption>
+        <figcaption><span>input image</span></figcaption>
       </figure>
 
       <div class="card-float" id="info">
@@ -139,7 +209,7 @@
     <div class="legend">
       <span><i class="sw ok"></i>ID read correctly</span>
       <span><i class="sw bad"></i>ID read, but wrong</span>
-      <span><i class="sw none"></i>no ID read</span>
+      <span><i class="sw none"></i>no ID, or not checkable</span>
       <span><i class="sw gt"></i>true position (toggle)</span>
       <span class="muted">box colour = colour sampled from the image</span>
     </div>
@@ -160,14 +230,10 @@
     <p class="sub">
       Three neural networks each look at the image for something different. Their outputs are then
       combined per unit. The thumbnails follow one container from the demo through every step.
-      Click a step for details, or press play.
+      Click a step for details.
     </p>
 
     <div class="flow-shell">
-      <div class="flow-bar">
-        <button class="btn small" id="flow-play">▶ play</button>
-        <span class="flow-hint">step <b id="flow-step">–</b> / <span id="flow-total"></span></span>
-      </div>
       <div class="flow-scroll">
         <div class="flow" id="flow">
           <svg class="flow-edges" id="flow-edges" viewBox="0 0 1280 720"></svg>
@@ -247,8 +313,9 @@
 <section id="tech">
   <div class="wrap wide">
     <h2>Under the hood</h2>
-    <p class="sub">A Python library with command-line tools, not a service. Each step is a stage in a
-      small DAG engine. Stages only talk to each other through versioned JSON files.</p>
+    <p class="sub">Each step of the flowchart is a stage in a small pipeline engine. A stage reads the
+      results of earlier stages from JSON files and writes its own, so every intermediate result can be
+      inspected, and a single stage can be rerun or swapped without touching the rest.</p>
 
     <div class="diagram">
       <div class="pipeline">
@@ -307,25 +374,21 @@
       </div>
     </div>
 
-    <div class="two-col" style="margin-top:28px">
-      <pre class="snippet"><span class="c"># install (Python ≥ 3.11, uv)</span>
-<span class="p">uv</span> sync
-<span class="p">uv</span> run pytest                     <span class="c"># incl. GPU-free end-to-end</span>
-
-<span class="c"># full pipeline on one synthetic scene</span>
-<span class="p">uv</span> run python tools/run_pipeline.py <span class="p">\</span>
-    --config configs/examples/backends_v3_drone_137.yaml
-
-<span class="c"># overlay, 3D scene, HTML report</span>
-<span class="p">uv</span> run python tools/visualize_run.py
-
-<span class="c"># score against the scene's ground truth</span>
-<span class="p">uv</span> run python tools/eval_run.py</pre>
+    <div class="two-col record-explain" style="margin-top:28px">
       <div>
-        <p class="snippet-intro">The container followed in <em>How it works</em>, as the pipeline writes
-          it (shortened):</p>
-        <pre class="json" id="record-json"></pre>
+        <h3>What comes out</h3>
+        <p class="snippet-intro">One record per unit. This is the container followed in
+          <em>How it works</em>, as the pipeline writes it (shortened).</p>
+        <dl class="fields">
+          <dt><code>iso_code</code></dt><dd>the verified ID, or <code>null</code> when no valid one was read</dd>
+          <dt><code>size_type</code></dt><dd>the size/type code; <code>42G1</code> = 40&nbsp;ft, 8&nbsp;ft&nbsp;6&nbsp;in high, general purpose</dd>
+          <dt><code>identification_method</code></dt><dd><code>code</code> (read and checked) or <code>unknown</code></dd>
+          <dt><code>pose.center_m</code></dt><dd>centre of the box in metres, in the scene's world frame</dd>
+          <dt><code>pose.size_source</code></dt><dd><code>type_code</code>: the 3D box got its length from the code</dd>
+          <dt><code>confidences</code></dt><dd>how sure the corner model and the ID reading were (0–1)</dd>
+        </dl>
       </div>
+      <pre class="json" id="record-json"></pre>
     </div>
   </div>
 </section>

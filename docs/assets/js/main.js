@@ -1,5 +1,6 @@
 import { initScene } from './scene.js';
 import { initFlow } from './flow.js';
+import { initProblem } from './problem.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -31,6 +32,7 @@ function highlightJson(obj) {
 
 async function main() {
   const data = await (await fetch('data/showcase.json')).json();
+  initProblem(data);
 
   try {
     const api = initScene(data, {
@@ -50,11 +52,16 @@ async function main() {
     console.error(err);
     $('loading').textContent = 'The 3D view needs WebGL, which this browser does not provide.';
   }
-  $('pip-toggle').addEventListener('click', () => $('pip').classList.toggle('big'));
+  $('pip-toggle').addEventListener('click', () => {
+    const big = $('pip').classList.toggle('big');
+    const t = $('pip-toggle');
+    t.textContent = big ? '⤡' : '⤢';
+    t.title = big ? 'Make input image small again' : 'Enlarge input image';
+    t.setAttribute('aria-label', t.title);
+  });
 
   initFlow(data, {
     flow: $('flow'), svg: $('flow-edges'), detail: $('flow-detail'),
-    playBtn: $('flow-play'), stepEl: $('flow-step'),
   });
 
   $('record-json').innerHTML = highlightJson(shortRecord(data.focus.record));

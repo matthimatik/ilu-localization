@@ -206,6 +206,33 @@ def stage_thumbs(img, arts, records, focus, poly_by_id, spots_by_id, out: Path) 
             cv2.polylines(im, [quad.astype(np.int32).reshape(-1, 1, 2)], True, color, lw, cv2.LINE_AA)
     write_thumb(im, box, out / "stage-associate.jpg")
 
+    # problem section: the plain stack, and close-ups of the ID marking
+    write_thumb(lift, box, out / "problem-stack.jpg")
+    own = spots_by_id.get(focus.ilu_id, [])
+    id_spot = next((s for s in own if len(s.text) == 11), None)
+    if id_spot is not None:
+        quads = [np.asarray(s.quad, np.float32) for s in own]
+        write_closeup(lift, np.concatenate(quads), out / "problem-id.jpg", width=480)
+        q = np.asarray(id_spot.quad, np.float32)
+        x1, y1 = q.min(axis=0)
+        x2, y2 = q.max(axis=0)
+        owner = np.array([[x1, y1], [x1 + (x2 - x1) * 0.4, y2]], np.float32)  # owner code part
+        write_closeup(lift, owner, out / "problem-owner.jpg", width=320)
+
+
+def write_closeup(im: np.ndarray, pts: np.ndarray, path: Path, width: int) -> None:
+    """Upscaled crop around `pts` with some margin (small text, shown big)."""
+    x1, y1 = pts.min(axis=0)
+    x2, y2 = pts.max(axis=0)
+    pad = max(x2 - x1, y2 - y1) * 0.18
+    H, W = im.shape[:2]
+    x1, y1 = int(max(0, x1 - pad)), int(max(0, y1 - pad))
+    x2, y2 = int(min(W, x2 + pad)), int(min(H, y2 + pad))
+    crop = im[y1:y2, x1:x2]
+    h = round(crop.shape[0] * width / crop.shape[1])
+    crop = cv2.resize(crop, (width, h), interpolation=cv2.INTER_CUBIC)
+    cv2.imwrite(str(path), crop, [cv2.IMWRITE_JPEG_QUALITY, 88])
+
 
 def bbox_iou(a, b) -> float:
     x1, y1 = max(a[0], b[0]), max(a[1], b[1])

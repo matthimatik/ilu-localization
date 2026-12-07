@@ -140,7 +140,6 @@ function details(f) {
     output: {
       title: 'One inventory entry',
       plain: 'For every unit: what it is, which one it is, where it is, and how sure the system is. A unit without a verified ID stays “unknown” rather than getting a guess.',
-      tech: '<code>fuse</code> merges pose, identification and confidences into <code>ILURecords</code> (JSON).',
     },
   };
 }
@@ -265,7 +264,7 @@ export function initFlow(data, els) {
         <p>${t.plain}</p>
         ${t.why ? `<p class="why">${t.why}</p>` : ''}
       </div>
-      <div class="fd-tech"><h4>under the hood</h4><p>${t.tech}</p></div>` : '';
+      ${t.tech ? `<div class="fd-tech"><h4>under the hood</h4><p>${t.tech}</p></div>` : ''}` : '';
     detail.classList.add('show');
   }
 

@@ -1,64 +1,53 @@
-# docs/ — GitHub Pages showcase
+# docs/ — GitHub Pages site
 
-Static single-page showcase for this repo, served from the `master` branch
-(GitHub → Settings → Pages → Deploy from branch → `master` /`/docs`).
+Single-page project site, served from the `master` branch
+(GitHub → Settings → Pages → Deploy from branch → `master` / `/docs`).
 
-No build step: `index.html` + plain CSS; diagrams render via mermaid (CDN) and
-the 3D scenes are self-contained plotly pages loading plotly from its CDN.
+No build step: `index.html`, `assets/css/style.css` and ES modules under
+`assets/js/` (`main.js`, `scene.js` = three.js demo viewer, `flow.js` =
+"How it works" flowchart). three.js comes from the jsDelivr CDN via an import map.
 
-## Assets are snapshots
+## Generated files
 
-`runs/` is gitignored, so everything under `assets/img/` and `demos/` was
-copied/downscaled from local run outputs and **will not refresh itself**.
+`data/showcase.json` and `assets/img/showcase/*` are written by
+`tools/build_showcase.py` from one pipeline run, so the demo, the flowchart
+thumbnails and the example record all come from the same run. `runs/` is
+gitignored, so these are snapshots and do not refresh themselves.
 
-| File | Source |
-|---|---|
-| `assets/img/backends-overlay.jpg` | `runs/20261018-081350-511036/viz/overlay.jpg` |
-| `assets/img/backends-input.jpg` | `../ilu-pose-estimation/datasets/synthetic-data-generation/v3_drone_0/rgb.jpg` |
-| `assets/img/real-photo-overlay.jpg` | `runs/20261018-002257-358607/viz/overlay.jpg` |
-| `assets/img/real-photo-input.jpg` | `/data/8hirsch/trudi/data/20250102_121248.jpg` (local) |
-| `assets/img/fixture-overlay.jpg` | `runs/20261017-161314-350892/viz/overlay.jpg` |
-| `assets/img/fixture-input.png` | `tests/fixtures/image.png` (committed) |
-| `demos/backends-scene.html` | `runs/20261018-081350-511036/viz/scene.html` |
-| `demos/fixture-scene.html` | `runs/20261017-161314-350892/viz/scene.html` |
-| `data/fixture-records.json` | `tests/golden/ilu_records.json` (committed) |
-
-## Regenerating
+Current snapshot: scene `v4_default_1166` (synthetic v4, unseen in training),
+code at `72959a2`. Runs: `D:\igd-work\ilu-localization\showcase-20261207\`.
 
 ```bash
-# 1. re-run the pipelines and render visualizations
-uv run python tools/run_pipeline.py                                # fixture run
-uv run python tools/run_pipeline.py --config configs/pipeline_backends.yaml
-uv run python tools/visualize_run.py --run-id <run_id>
-
-# 2. downscale overlays to web width (1600px, q=82) with the project venv
-.venv/bin/python - <<'EOF'
-import cv2, os
-def save(src, dst, width=1600, q=82):
-    img = cv2.imread(src); h, w = img.shape[:2]
-    if w > width:
-        img = cv2.resize(img, (width, round(h*width/w)), interpolation=cv2.INTER_AREA)
-    cv2.imwrite(dst, img, [cv2.IMWRITE_JPEG_QUALITY, q])
-    print(dst, os.path.getsize(dst)//1024, "KB")
-save("runs/<id>/viz/overlay.jpg", "docs/assets/img/<name>.jpg")
-EOF
-
-# 3. copy the self-contained scene pages
-cp runs/<id>/viz/scene.html docs/demos/<name>-scene.html
+W=D:/igd-work/ilu-localization/showcase-20261207     # any output dir
+# 1. full pipeline (type-code sizing on, the default)
+uv run python tools/run_pipeline.py --config $W/configs/v4_default_1166.yaml \
+    --runs-root $W/runs --run-id v4_default_1166 --no-cache
+# 2. the same config with lift cfg `use_type_codes: false` ("size guessed" toggle);
+#    the cache replays every stage before lift
+uv run python tools/run_pipeline.py --config $W/configs/v4_default_1166_guess.yaml \
+    --runs-root $W/runs --run-id v4_default_1166_guess
+# 3. export (ground truth: pose.jsonl beside the scene image)
+uv run python tools/build_showcase.py --run $W/runs/v4_default_1166 \
+    --guess-run $W/runs/v4_default_1166_guess          # --focus det-N to pick the flowchart unit
 ```
 
-Notes:
+The config is `configs/examples/`-style (`tools/make_example_config.py`) with
+the synth_v1 OCR weights set explicitly. The flowchart unit is picked
+automatically: a correctly identified unit sized by its type code, with a mask
+that covers only itself, preferring one whose code identify had to repair.
 
-- The real-photo run (`20261018-002257`) has **no 3D scene**: no camera
-  calibration / world corners in that run, so `visualize_run.py` skips it and
-  the showcase shows the overlay only.
-- Stats and result tables in `index.html` are hand-transcribed from each run's
-  `fuse/ilu_records.json` — update them if you re-run with new weights/config.
-- The high-level diagram in `index.html` is a mermaid redraw of
-  `High Level System Diagram for ILU Localization.drawio`.
+## Hand-written numbers
+
+The "How well it works" section (10 unseen v4 scenes, 149 units: 124 placed,
+76 exact IDs, guessed vs. type-code bars, limitations) is transcribed from
+`D:\igd-work\ilu-localization\sizecode-20261205\SUMMARY.md` (same code as the
+snapshot). Update it by hand after a new multi-scene evaluation.
 
 ## Preview locally
 
 ```bash
-python3 -m http.server -d docs 8000   # → http://localhost:8000
+python -m http.server -d docs 8000   # → http://localhost:8000
 ```
+
+The page fetches `data/showcase.json`, so opening `index.html` from the file
+system does not work. Use a server.

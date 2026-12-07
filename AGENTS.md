@@ -19,6 +19,7 @@ uv run python tools/visualize_run.py --run-id <id> --open
 uv run python tools/eval_run.py                    # end-to-end 3D eval vs pose.jsonl GT -> runs/<id>/eval/eval_report.json
 uv run python tools/eval_run.py --run-id <id> --gt path/to/pose.jsonl --center-thres-m 2.0
 uv run python tools/smoke_identify.py                # identify stage alone (needs ../ilu-identification)
+uv run python tools/build_showcase.py --run <dir> --guess-run <dir>  # data + images for the GitHub Pages site (docs/), see docs/README.md
 ```
 
 No lint/typecheck/format tooling or CI is configured. Python `>=3.11`, managed with `uv` (`uv.lock` present). Drawing deps: `opencv-python-headless`, `plotly` (visualization only).
@@ -69,7 +70,7 @@ Pipeline order: `load_image → (pose (2D) / instanceseg / mmocr / fixtures) →
 ## Testing
 
 - Unit + fixture e2e always run. Backend integration tests are `@pytest.mark.skipif(RUN_BACKEND_TESTS != "1")`.
-- Golden test: `tests/test_dag_e2e.py::test_fixture_pipeline_matches_golden` compares full `fuse` output to `tests/golden/ilu_records.json`. Regenerate deliberately when fusion behavior changes (run fixture pipeline with `--no-cache`, copy `fuse/ilu_records.json` over the golden file, and re-copy to `docs/data/fixture-records.json`).
+- Golden test: `tests/test_dag_e2e.py::test_fixture_pipeline_matches_golden` compares full `fuse` output to `tests/golden/ilu_records.json`. Regenerate deliberately when fusion behavior changes (run fixture pipeline with `--no-cache`, copy `fuse/ilu_records.json` over the golden file).
 - Visualization tests (`tests/test_visualization.py`) assert structure only (files written, table contents, no overlapping labels via placement helpers) — no golden images.
 - Evaluation tests (`tests/test_evaluation.py`, `tests/test_eval_tool.py`) are pure + fixture: no GPU, no backend checkout; the tool test builds a canned pose-backend run in `tmp_path`.
 - Builders in `tests/builders.py` (`make_spot`, `make_box`, `make_identified`, …) for vision and identification models; fixtures under `tests/fixtures/`.

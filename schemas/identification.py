@@ -19,8 +19,8 @@ class IdentifiedILU(BaseModel):
     ``id_code`` is set only for an accepted code; ``id_status`` says why:
     verified (read as-is, check digit ok), corroborated (a repair confirmed by
     an independent read), unchecked (registration number, no checksum),
-    suggested (nothing accepted; ``suggested_code`` is the top repair, for
-    review only) or unread.
+    conflict (independent reads disagree), suggested (nothing accepted;
+    ``suggested_code`` is the top suggestion, for review only) or unread.
     """
 
     ilu_id: str

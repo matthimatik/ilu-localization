@@ -19,8 +19,9 @@ load_image → pose (2D corners) ┐
 Instance masks assign each recognised text to its unit. `identify` validates
 the ID (check digit) and decodes the size/type code. A wrong ID is worse than
 none: only codes read as-is, or repairs confirmed by an independent read, become
-`iso_code`; a lone repair of a misread code is kept as `suggested_code` for
-review (`id_status` says which). `lift` then fits the 3D box with PnP, taking the container length from
+`iso_code`. A lone repair, a read the OCR was unsure about at one of the
+check digit's blind spots (e.g. M↔W), or disagreeing reads give no `iso_code`;
+the top suggestion is kept as `suggested_code` for review (`id_status` says which). `lift` then fits the 3D box with PnP, taking the container length from
 that code.
 
 ## Setup

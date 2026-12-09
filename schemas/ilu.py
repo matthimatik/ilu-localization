@@ -17,7 +17,7 @@ class ILURecord(BaseModel):
     category: str
     iso_code: str | None = None
     id_scheme: str | None = None
-    #: verified | corroborated | unchecked | suggested | unread (see IdentifiedILU)
+    #: verified | corroborated | unchecked | conflict | suggested | unread (see IdentifiedILU)
     id_status: str | None = None
     #: Top repair suggestion when no code was accepted; never an identification.
     suggested_code: str | None = None

@@ -126,6 +126,8 @@ def make_identified(
     id_confidence: float = 0.95,
     method: str = "code",
     size_type_code: str | None = None,
+    id_status: str = "verified",
+    suggested_code: str | None = None,
 ) -> IdentifiedILU:
     size_type = IdSizeType(code=size_type_code) if size_type_code else None
     return IdentifiedILU(
@@ -137,6 +139,8 @@ def make_identified(
         id_confidence=id_confidence,
         method=method,
         size_type=size_type,
+        id_status=id_status,
+        suggested_code=suggested_code,
     )
 
 

@@ -195,3 +195,40 @@ def test_fuse_without_identified_keeps_legacy_behavior():
     assert records[0].id_scheme == "iso6346"
     assert records[0].identification_method.value == "code"
     assert records[0].confidences["ocr"] == pytest.approx(0.9)
+
+
+def test_fuse_never_promotes_a_repair_suggestion():
+    # Identification rejected a lone repair: no iso_code, the suggestion is
+    # kept for review, and the raw-spot fallback must not override it.
+    spots = make_textspots([make_spot(text="BMOU2372713")])
+    boxes = make_poseboxes([make_box()])
+    identified = make_identified_ilus(
+        [
+            make_identified(
+                id_code=None,
+                id_scheme="none",
+                id_valid=False,
+                id_confidence=0.0,
+                method="unknown",
+                id_status="suggested",
+                suggested_code="BMOU2372713",
+            )
+        ]
+    )
+    record = _fuse_with_identified(spots, boxes, identified=identified).records[0]
+    assert record.iso_code is None
+    assert record.id_scheme is None
+    assert record.id_status == "suggested"
+    assert record.suggested_code == "BMOU2372713"
+    assert record.identification_method.value == "unknown"
+    assert record.confidences["ocr"] == 0.0
+
+
+def test_fuse_carries_accepted_status():
+    spots = make_textspots([make_spot(text="BMOU2372713")])
+    boxes = make_poseboxes([make_box()])
+    identified = make_identified_ilus([make_identified(id_status="corroborated")])
+    record = _fuse_with_identified(spots, boxes, identified=identified).records[0]
+    assert record.iso_code == "BMOU2372713"
+    assert record.id_status == "corroborated"
+    assert record.suggested_code is None

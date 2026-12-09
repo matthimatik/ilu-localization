@@ -63,14 +63,27 @@ def fuse(
             else None
         )
 
-        if entry is not None and entry.id_valid and entry.id_code:
-            iso_code = entry.id_code
-            ocr_confidence = entry.id_confidence
-            method = IdentificationMethod(entry.method)
+        suggested_code = None
+        if entry is not None:
+            # Identification ran: its acceptance is final. A rejected repair
+            # (status "suggested") is passed on for review, never as iso_code,
+            # and the raw-spot fallback below must not override the decision.
+            accepted = entry.id_valid and entry.id_code is not None
+            iso_code = entry.id_code if accepted else None
+            ocr_confidence = entry.id_confidence if accepted else 0.0
+            id_status = entry.id_status
+            suggested_code = entry.suggested_code
+            if accepted:
+                method = IdentificationMethod(entry.method)
+            elif embedding is not None:
+                method = IdentificationMethod.embedding_rank
+            else:
+                method = IdentificationMethod.unknown
             category = entry.ilu_type
-            id_scheme = entry.id_scheme
+            id_scheme = entry.id_scheme if accepted else None
             size_type = entry.size_type.code if entry.size_type else None
         else:
+            # Legacy path (no identify stage): a spot valid as read, no repair.
             iso_code, ocr_confidence = _pick_iso_code(
                 text_spots, assoc.text_spot_indices
             )
@@ -82,6 +95,7 @@ def fuse(
                 method = IdentificationMethod.unknown
             category = category_for(box, spots)
             id_scheme = "iso6346" if iso_code is not None else None
+            id_status = "verified" if iso_code is not None else "unread"
             size_type = None
 
         records.append(
@@ -90,6 +104,8 @@ def fuse(
                 category=category,
                 iso_code=iso_code,
                 id_scheme=id_scheme,
+                id_status=id_status,
+                suggested_code=suggested_code,
                 size_class=box.size_class,
                 size_type=size_type,
                 identification_method=method,

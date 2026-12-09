@@ -7,6 +7,8 @@
       "category": "container",
       "iso_code": "BMOU2372713",
       "id_scheme": "iso6346",
+      "id_status": "verified",
+      "suggested_code": null,
       "size_class": "40",
       "size_type": "45G1",
       "identification_method": "code",
@@ -76,8 +78,10 @@
           3.1,
           8.0
         ],
+        "bbox_px": null,
         "method": "pnp",
-        "confidence": 0.91
+        "confidence": 0.91,
+        "size_source": "pose"
       },
       "embedding_crop_id": null,
       "confidences": {
@@ -91,6 +95,8 @@
       "category": "trailer",
       "iso_code": null,
       "id_scheme": null,
+      "id_status": "unread",
+      "suggested_code": null,
       "size_class": "trailer",
       "size_type": null,
       "identification_method": "embedding_rank",
@@ -157,8 +163,10 @@
           2.8,
           15.4
         ],
+        "bbox_px": null,
         "method": "pnp",
-        "confidence": 0.88
+        "confidence": 0.88,
+        "size_source": "pose"
       },
       "embedding_crop_id": "box-B",
       "confidences": {

@@ -24,10 +24,21 @@ CANNED_RUNNER = {
                 "image_path": "img.png",
                 "id_code": "BMOU2372713",
                 "id_scheme": "iso6346",
+                "id_status": "verified",
                 "id_valid": True,
                 "id_confidence": 1.0,
                 "method": "code",
-                "candidates": [],
+                "candidates": [
+                    {
+                        "code": "BMOU2372713",
+                        "scheme": "iso6346",
+                        "score": 1.0,
+                        "source": "direct",
+                        "spot_indices": [0],
+                        "edits": None,
+                        "read": None,
+                    }
+                ],
                 "size_type": {
                     "code": "45G1",
                     "length_m": 12.192,
@@ -48,10 +59,21 @@ CANNED_RUNNER = {
                 "image_path": "img.png",
                 "id_code": None,
                 "id_scheme": "none",
+                "id_status": "suggested",
                 "id_valid": False,
                 "id_confidence": 0.0,
                 "method": "unknown",
-                "candidates": [],
+                "candidates": [
+                    {
+                        "code": "LKWA2072328",
+                        "scheme": "en13044_1",
+                        "score": 0.8,
+                        "source": "repaired",
+                        "spot_indices": [0],
+                        "edits": "check digit 9->8",
+                        "read": "LKWA2072329",
+                    }
+                ],
                 "size_type": None,
                 "embedding_match": None,
                 "warnings": [],
@@ -200,3 +222,18 @@ class TestItemsForChars:
         ]
         assert "chars" not in without
         json.dumps(items)  # the payload goes to the runner as JSON
+
+
+def test_results_from_runner_carries_status_and_suggestion():
+    out = results_from_runner(CANNED_RUNNER, "img.png")
+    a, b = out.results
+    assert (a.id_status, a.id_source, a.id_edits, a.suggested_code) == (
+        "verified",
+        "direct",
+        None,
+        None,
+    )
+    assert b.id_code is None
+    assert b.id_status == "suggested"
+    assert b.id_source is None
+    assert b.suggested_code == "LKWA2072328"

@@ -88,14 +88,21 @@ def results_from_runner(raw: dict, image_path: str) -> IdentifiedILUs:
                 body_kind=st.get("body_kind", "other"),
                 high_cube=st.get("high_cube", False),
             )
+        status = r.get("id_status", "unread")
+        top = (r.get("candidates") or [{}])[0]
+        accepted = r.get("id_code") is not None
         results.append(
             IdentifiedILU(
                 ilu_id=entry["ilu_id"],
                 ilu_type=entry.get("ilu_type", "container"),
                 id_code=r.get("id_code"),
                 id_scheme=r.get("id_scheme", "none"),
+                id_status=status,
                 id_valid=r.get("id_valid", False),
                 id_confidence=r.get("id_confidence", 0.0),
+                id_source=top.get("source") if accepted else None,
+                id_edits=top.get("edits") if accepted else None,
+                suggested_code=top.get("code") if status == "suggested" else None,
                 method=r.get("method", "unknown"),
                 size_type=size_type,
                 warnings=r.get("warnings", []),

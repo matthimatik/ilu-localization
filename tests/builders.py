@@ -1,5 +1,6 @@
 from schemas.identification import IdentifiedILU, IdentifiedILUs, IdSizeType
 from schemas.vision import (
+    CharProb,
     Corner,
     Embedding,
     Embeddings,
@@ -18,6 +19,7 @@ def make_spot(
     confidence: float = 0.9,
     center: tuple[float, float] = (100.0, 100.0),
     size: float = 40.0,
+    chars: list[CharProb] | None = None,
 ) -> TextSpot:
     x, y = center
     s = size / 2
@@ -31,7 +33,13 @@ def make_spot(
         text=text,
         text_type=text_type,
         confidence=confidence,
+        chars=chars,
     )
+
+
+def confident_chars(text: str, p: float = 0.999) -> list[CharProb]:
+    """Per-character probabilities that pass identification's verification gate."""
+    return [CharProb(c=c, p=p, alts=[]) for c in text]
 
 
 def make_box(

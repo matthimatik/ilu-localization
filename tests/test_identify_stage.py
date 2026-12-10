@@ -9,7 +9,7 @@ from orchestrator.store import ArtifactStore
 from schemas.association import Association, Associations
 from schemas.identification import IdentifiedILUs
 from schemas.vision import CharProb, PoseBoxes, TextSpots
-from tests.builders import make_box, make_poseboxes, make_spot, make_textspots
+from tests.builders import confident_chars, make_box, make_poseboxes, make_spot, make_textspots
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 IDENT_BACKEND = REPO_ROOT / ".." / "ilu-identification"
@@ -161,7 +161,7 @@ def test_identify_stage_end_to_end(tmp_path):
     store = ArtifactStore(tmp_path / "runs", "identify-e2e")
     spots = make_textspots(
         [
-            make_spot(text="BMOU 237271 3", confidence=0.94),
+            make_spot(text="BMOU 237271 3", confidence=0.94, chars=confident_chars("BMOU 237271 3")),
             make_spot(text="45G1", center=(300, 100), confidence=0.87),
         ],
         image_path="img.png",
